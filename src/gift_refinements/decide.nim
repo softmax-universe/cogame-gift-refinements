@@ -209,7 +209,7 @@ proc strictRawObject(text: string): JsonNode =
     raise newException(ValueError, "one raw JSON object required")
 
 proc strictNativeObject(text: string): JsonNode =
-  ## Parse the extracted bare or final-fenced JSON object strictly (RFC 8259 + UTF-8).
+  ## Parse the extracted bare or fenced JSON object strictly (RFC 8259 + UTF-8).
   if not scalarUtf8(text): raise newException(ValueError, "non-Unicode native completion")
   let body = extractJsonObjectText(text)
   strictRawObject(body)

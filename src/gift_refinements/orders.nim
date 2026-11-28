@@ -58,10 +58,8 @@ proc replyPreview(text: string): string =
   head.replace("\n", " ")
 
 proc extractJsonObjectText*(text: string): string =
-  ## Extracts the single JSON object text from a bare reply, a single fenced
-  ## JSON object, or one final fenced JSON action after commentary (including
-  ## commentary that mentions braces). Rejects multiple fences, trailing prose
-  ## after a fence, unsupported/malformed fences, and non-object replies.
+  ## A single complete fence delimits the order even when followed by prose.
+  ## Keep other fences or competing objects out of the decision.
   result = text.strip()
   let lines = result.splitLines()
   var fences: seq[int]
@@ -71,8 +69,12 @@ proc extractJsonObjectText*(text: string): string =
   if fences.len > 2:
     raise newException(OrderError, "multiple markdown fences in reply")
   if fences.len > 0:
-    if fences.len != 2 or fences[1] != lines.high or lines[^1].strip() != "```":
-      raise newException(OrderError, "expected one final fenced JSON action")
+    if fences.len != 2 or lines[fences[1]].strip() != "```":
+      raise newException(OrderError, "expected one complete fenced JSON action")
+    for i, line in lines:
+      if (i < fences[0] and line.strip().startsWith("{")) or
+          (i > fences[1] and ('{' in line or '}' in line)):
+        raise newException(OrderError, "competing object outside action fence")
     let tag = lines[fences[0]].strip()[3 .. ^1].strip().toLowerAscii()
     if tag notin ["", "json"]:
       raise newException(OrderError, "unsupported markdown fence tag: " & tag.cleanText(40))
@@ -83,8 +85,8 @@ proc extractJsonObjectText*(text: string): string =
 
 proc extractJsonObject*(text: string): JsonNode =
   ## Extracts exactly one JSON object: bare JSON, a fenced JSON object, or one
-  ## final fenced JSON action after commentary. Rejects multiple competing
-  ## fences, trailing prose, extra objects, and non-object JSON values.
+  ## fenced JSON action with commentary. Rejects competing fences, extra
+  ## objects, and non-object JSON values.
   let body = extractJsonObjectText(text)
   try:
     result = parseJson(body)

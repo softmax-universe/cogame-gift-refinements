@@ -43,8 +43,12 @@ block extractsBareAndSingleFencedObjectsOnly:
     "Thinking through options like {\"job\":\"evade\"} before deciding.\n```\n{\"job\":\"hold\"}\n```"
   check(extractJsonObject(commentaryPlain){"job"}.getStr() == "hold",
     "commentary with one final plain ``` fence was not parsed")
+  check(extractJsonObject(commentaryJson & "Done."){"job"}.getStr() == "collect",
+    "plain commentary after the closing fence should preserve the order")
   for bad in [
-    "Sure! Here you go:\n```json\n{\"job\":\"meet\",\"target\":\"Aro\",\"gift\":2}\n```\nHope that helps.",
+    fencedJson & "\nActually use {\"job\":\"hold\"} instead.",
+    "{\"job\":\"hold\"}\n" & fencedJson,
+    fencedJson & "\n{\"job\":",
     "I think Cyr should hold. {\"job\":\"hold\",\"gift\":0} Done.",
     "I think Cyr should hold.\n{\"job\":\"hold\",\"gift\":0}",
     "{\"job\":\"hold\"} {\"job\":\"collect\"}",
@@ -63,7 +67,7 @@ block extractsBareAndSingleFencedObjectsOnly:
     except OrderError:
       raised = true
     check(raised, "ambiguous or malformed reply was accepted: " & bad)
-  banner "extractJsonObject accepts bare, fenced, or commentary + one final fenced object and rejects competing/malformed replies"
+  banner "extractJsonObject accepts bare, fenced, or one fenced object with commentary and rejects competing/malformed replies"
 
 proc parses(payload: string, seat = 2): Order =
   parseOrder(extractJsonObject(payload), seat, aliases, DefaultMaxBeamsPerRound)
