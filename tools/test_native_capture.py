@@ -190,7 +190,7 @@ def run_case(
                     "I need to analyze this strategically.\n\n"
                     "**Current situation:**\n"
                     '- Considered {"job":"hold"} first, but collecting raw tokens is stronger.\n\n'
-                    "```json\n" + text + "\n```"
+                    "```json\n" + text + "\n```\nThat is my order."
                 )
             if mode == "ambiguous":
                 text = text + " " + text
